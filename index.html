@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F5F3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AutoBalance">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-192.png">
+<title>AutoBalance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ionic.css">
+<script>window.Ionic={config:{mode:'ios',swipeBackEnabled:false}}</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ionic/core@8.8.21/dist/ionic/ionic.esm.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* AutoBalance — "Mizan": the balance as justice. One hero (the 3D plate), everything else quiet.
+   Porcelain surfaces, jade ink; jade = on target, crimson = over limit, brass = Shariah only.
+   Instrument Sans throughout; condensed width for figures. Native iOS behaviour via Ionic. */
+:root{
+  --bg:#EEF2F0; --surface:#FFFFFF; --sunk:#F5F8F6; --ink:#0F241D; --ink2:#53665F; --ink3:#86978F; --line:#DCE4E0;
+  --jade:#0E7A5C; --jade-2:#0A5E47; --jade-wash:#E3F1EB; --crimson:#C8324F; --crimson-wash:#FBE9ED; --brass:#9C7724; --brass-wash:#F5EEDC;
+  --a-eq:#0E7A5C; --a-bd:#2D5866; --a-re:#8EB8A4; --a-ca:#C3CEC8;
+  --ion-font-family:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --ion-background-color:var(--bg); --ion-text-color:var(--ink);
+  --ion-color-primary:#0E7A5C; --ion-color-primary-rgb:14,122,92; --ion-color-primary-contrast:#fff; --ion-color-primary-contrast-rgb:255,255,255; --ion-color-primary-shade:#0A5E47; --ion-color-primary-tint:#268a6c;
+  --ion-toolbar-background:rgba(238,242,240,.82); --ion-tab-bar-background:rgba(250,252,251,.9); --ion-item-background:transparent;
+  --ion-border-color:var(--line); color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+body{font-family:var(--ion-font-family);color:var(--ink);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-stretch:84%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--jade);outline-offset:2px;border-radius:8px}
+
+/* ---------- sidebar ---------- */
+ion-menu{--width:308px;--background:#F7F9F8;--border:none}
+ion-menu::part(container){border-right:1px solid var(--line)}
+.side{display:flex;flex-direction:column;height:100%;padding:max(18px,env(safe-area-inset-top)) 14px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 18px}
+.brand svg{width:30px;height:30px;flex:none}
+.brand b{font-size:19px;letter-spacing:-.01em;font-weight:700}
+.nav{display:grid;gap:2px;margin-bottom:18px}
+.nav button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:9px 10px;border-radius:10px;font-size:15px;font-weight:550;color:var(--ink2);cursor:pointer;text-align:left}
+.nav button svg{width:20px;height:20px;flex:none}
+.nav button[aria-current=page]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line),0 1px 3px rgba(15,36,29,.06)}
+.nav .count{margin-left:auto;font-size:13px;font-weight:650;color:#fff;background:var(--crimson);border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+.nav .count.b{background:var(--brass)}
+.side h4{margin:0 10px 8px;font-size:13px;font-weight:600;color:var(--ink3)}
+.side .clients{flex:1;overflow:auto;margin:0 -6px;padding:0 6px}
+.side .foot{border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.foot .who{font-size:13px;line-height:1.25}.foot .who span{color:var(--ink3)}
+
+/* client row (sidebar + compact list) */
+.crow{display:block;width:100%;border:0;background:none;text-align:left;padding:11px 10px 12px;border-radius:12px;cursor:pointer}
+.crow:hover{background:rgba(15,36,29,.035)}
+.crow[aria-current=true]{background:var(--surface);box-shadow:0 1px 0 var(--line),0 2px 8px rgba(15,36,29,.06)}
+.crow .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.crow .n{font-weight:650;font-size:15px;line-height:1.25}
+.crow .d{font-weight:650;font-size:17px;white-space:nowrap}
+.crow .sub{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink2);margin-top:2px}
+.crow .st{white-space:nowrap;font-weight:600}
+.st.over{color:var(--crimson)}.st.sh{color:var(--brass)}.st.ok{color:var(--jade)}.st.due{color:var(--ink2)}
+.alloc{position:relative;display:flex;height:6px;border-radius:3px;overflow:visible;margin-top:9px;background:var(--sunk)}
+.alloc i{display:block;height:100%}.alloc i:first-child{border-radius:3px 0 0 3px}.alloc i:last-child{border-radius:0 3px 3px 0}
+.alloc b{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink);border-radius:1px;transform:translateX(-1px);opacity:.55}
+
+/* ---------- main ---------- */
+ion-toolbar{--border-width:0}
+.tb-btn{border:0;background:var(--surface);border-radius:999px;height:34px;padding:0 14px;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.tb-btn svg{width:17px;height:17px}
+.tb-btn.icon{width:34px;padding:0;justify-content:center}
+.back{border:0;background:none;color:var(--jade);font-size:17px;display:inline-flex;align-items:center;gap:2px;cursor:pointer;padding:0 6px}
+.back svg{width:22px;height:22px}
+ion-content{--background:var(--bg)}
+.page{display:none;max-width:1500px;margin:0 auto;padding:6px clamp(16px,3vw,32px) 120px}
+.page.on{display:block}
+.desk{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:1280px){.desk.split{grid-template-columns:minmax(0,1fr) 430px;align-items:start}.desk.split .insp-wrap{position:sticky;top:12px}}
+.title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:8px 0 14px}
+.title h1{margin:0;font-size:clamp(30px,3.6vw,40px);line-height:1.04;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+.title p{margin:6px 0 0;color:var(--ink2);font-size:15px}
+.finding{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:0 0 0 1px var(--line);margin-bottom:14px}
+.finding .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.finding p{margin:0;font-size:15.5px;line-height:1.4;flex:1}
+.finding .go{border:0;background:var(--ink);color:#fff;border-radius:999px;height:38px;padding:0 16px;font-weight:650;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.finding.over .dot{background:var(--crimson)}.finding.sh .dot{background:var(--brass)}.finding.ok .dot{background:var(--jade)}.finding.due .dot{background:var(--ink2)}
+.stage{position:relative;height:clamp(300px,46vh,470px);border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 18%,#FFFFFF 0%,#EDF2EF 58%,#E2E9E5 100%);box-shadow:0 0 0 1px var(--line);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:0;top:0;pointer-events:none;font-size:12.5px;font-weight:650;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(15,36,29,.12);will-change:transform}
+.tag.x{color:#fff;background:var(--crimson)}.tag.s{color:#fff;background:var(--brass)}
+.stage .legend{position:absolute;left:14px;bottom:12px;right:14px;display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink3);pointer-events:none}
+.stage .noweb{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);padding:20px;text-align:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:16px 18px}
+.panel h3{margin:0 0 10px;font-size:15px;font-weight:650}
+.arow{display:grid;grid-template-columns:12px minmax(0,1fr) 56px 56px 66px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.arow:first-of-type{border-top:0}
+.arow .sw{width:10px;height:10px;border-radius:3px}
+.arow .r{text-align:right}.arow .h{font-size:12.5px;color:var(--ink3)}
+.arow .dv{font-weight:650}
+.gauge{grid-column:2/-1;position:relative;height:8px;border-radius:4px;background:var(--sunk);margin-top:-2px}
+.gauge .band{position:absolute;top:0;bottom:0;background:var(--jade-wash);border-radius:4px}
+.gauge .t{position:absolute;top:-2px;width:2px;height:12px;background:var(--ink);opacity:.5;transform:translateX(-1px)}
+.gauge .c{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--jade);border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transform:translateX(-7px);transition:left .5s cubic-bezier(.2,.8,.2,1)}
+.gauge .c.x{background:var(--crimson)}
+.facts{display:grid;gap:0}
+.fact{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.fact .v{text-align:right;line-height:1.1}.fact .v small{display:block;font-size:12.5px;color:var(--ink3);font-weight:550;margin-top:2px}
+.fact:first-of-type{border-top:0;padding-top:2px}
+.fact span{color:var(--ink2);font-size:14.5px}
+.fact b{font-size:22px;font-weight:650}
+.fact b small{font-size:14px;color:var(--ink3);font-weight:550}
+.stepper{display:inline-flex;align-items:center;gap:0;border-radius:999px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.stepper button{border:0;background:var(--surface);width:34px;height:30px;font-size:18px;cursor:pointer}
+.stepper span{padding:0 8px;font-weight:650;font-size:15px}
+.hint{font-size:13px;color:var(--ink3);margin:10px 2px 0}
+
+/* ---------- recommendation (inspector + sheet) ---------- */
+.insp{background:var(--surface);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 12px 32px -18px rgba(15,36,29,.25);padding:18px}
+ion-modal .insp{border-radius:0;box-shadow:none;padding:8px 18px 40px;background:transparent}
+.insp .kind{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650}
+.insp .kind i{width:8px;height:8px;border-radius:50%}
+.insp h2{font-size:22px;line-height:1.15;margin:6px 0 14px;letter-spacing:-.01em;font-weight:700}
+ion-segment{--background:var(--sunk);margin-bottom:14px}
+ion-segment-button{--indicator-color:#fff;--padding-start:2px;--padding-end:2px;min-width:0;font-size:13px;min-height:32px;text-transform:none;letter-spacing:0;font-weight:600}
+.sbs{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.sbs>div{padding:10px 12px;font-size:14px;line-height:1.45;border-top:1px solid var(--line)}
+.sbs>div:nth-child(-n+2){border-top:0}
+.sbs>div:nth-child(odd){background:var(--sunk);color:#2A3D36;font-size:13px;border-right:1px solid var(--line)}
+.sbs .hd{font-size:12.5px;font-weight:650;color:var(--ink3)!important;background:var(--surface)!important}
+.note{border-radius:14px;padding:14px 16px;background:var(--sunk);font-size:15px;line-height:1.5}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.note-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--ink3)}
+.link{border:0;background:none;color:var(--jade);font-weight:650;font-size:14px;cursor:pointer;padding:6px 0}
+.dl{border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.dl div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45}
+.dl div:first-child{border-top:0}.dl dt{font-weight:650;color:var(--ink2)}.dl dd{margin:0}
+.sec{margin-top:18px}
+.sec>h4{margin:0 0 8px;font-size:13.5px;font-weight:650;color:var(--ink2)}
+.drv{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:7px 10px;align-items:center;font-size:14px}
+.drv .t{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}.drv .t i{display:block;height:100%;background:var(--ink);border-radius:4px;transition:width .5s}
+.drv .v{text-align:right}
+.trades .tr{display:grid;grid-template-columns:3.4em minmax(0,1fr) 4em 5.2em;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;align-items:baseline}
+.trades .tr:first-child{border-top:0}
+.trades .sell{color:var(--crimson);font-weight:650}.trades .buy{color:var(--jade);font-weight:650}
+.trades .r{text-align:right}
+ion-range{--bar-background:var(--line);--bar-background-active:var(--ink);--knob-size:24px;padding:0}
+.signers{display:grid;gap:0}
+.signer{display:flex;align-items:center;gap:10px;padding:8px 0}
+.signer .c{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink3)}
+.signer.done .c{background:var(--jade);color:#fff;box-shadow:none}
+.signer.next .c{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.signer .who{font-size:14.5px;font-weight:600}.signer .why{font-size:12.5px;color:var(--ink3)}
+.signer .stamp{margin-left:auto;font-size:12.5px;color:var(--jade);font-weight:650}
+/* slide to sign */
+.slide{position:relative;height:58px;border-radius:999px;background:var(--ink);margin-top:12px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.slide .fill{position:absolute;inset:0 auto 0 0;width:58px;background:var(--jade);border-radius:999px}
+.slide .lbl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:650;font-size:15.5px;padding-left:40px;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,.55),#fff 40%,rgba(255,255,255,.55));-webkit-background-clip:text;background-clip:text}
+.slide .knob{position:absolute;left:4px;top:4px;width:50px;height:50px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.25);touch-action:none}
+.slide .knob svg{width:22px;height:22px;color:var(--ink)}
+.slide.sh{background:#3B2E10}.slide.sh .fill{background:var(--brass)}
+.blockrow{display:flex;justify-content:center;margin-top:10px}
+.blockbox{margin-top:10px;padding:12px;border-radius:14px;background:var(--crimson-wash)}
+.blockbox select{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 10px;margin:6px 0 10px}
+.blockbox .row{display:flex;gap:8px}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:650;font-size:15px;cursor:pointer}
+.btn.red{background:var(--crimson);color:#fff}.btn.ghost{background:#fff;box-shadow:0 0 0 1px var(--line)}.btn.dark{background:var(--ink);color:#fff}.btn.jade{background:var(--jade);color:#fff}.btn.brass{background:var(--brass);color:#fff}
+.nudge{margin-top:10px;font-size:13.5px;line-height:1.45;color:#7B2236}
+.fix{font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--sunk);border-radius:12px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 0;color:#2A3D36}
+.empty{text-align:center;padding:26px 8px 10px}
+.empty svg{width:54px;height:54px;color:var(--jade)}
+.empty h2{margin:10px 0 6px}
+.empty p{color:var(--ink2);margin:0 auto;max-width:34ch;font-size:15px;line-height:1.45}
+
+/* ---------- client list page (compact) ---------- */
+.listpage .crow{background:var(--surface);box-shadow:0 0 0 1px var(--line);margin-bottom:10px;padding:13px 14px 14px;border-radius:16px}
+.summary{display:flex;gap:22px;flex-wrap:wrap;margin:2px 0 16px;color:var(--ink2);font-size:14.5px}
+.summary b{display:block;color:var(--ink);font-size:24px;font-weight:650}
+
+/* ---------- Shariah + Audit ---------- */
+.lead{font-size:16px;line-height:1.5;color:var(--ink2);max-width:68ch;margin:0 0 18px}
+.calendar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.cal{width:86px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line);text-align:center;background:#fff}
+.cal .m{background:var(--brass);color:#fff;font-size:13px;font-weight:650;padding:4px 0}
+.cal .d{font-size:38px;font-weight:700;padding:4px 0 6px}
+.holding{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.holding:first-child{border-top:0}
+.holding .n{font-weight:650}.holding .m{font-size:13.5px;color:var(--ink2)}
+.holding .s{font-weight:650;text-align:right;font-size:14px}
+.prog{grid-column:1/-1;height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--brass);border-radius:4px;transition:width .6s}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.rules{grid-template-columns:1fr}}
+.rule h3{display:flex;align-items:center;gap:8px}
+.rule p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.chainbar{display:flex;align-items:center;gap:0;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:thin}
+.blk{flex:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface);box-shadow:0 0 0 1.5px var(--line);transition:background .25s,box-shadow .25s,color .25s}
+.blk.ok{background:var(--jade);color:#fff;box-shadow:none}.blk.bad{background:var(--crimson);color:#fff;box-shadow:none}
+.lnk{flex:none;width:16px;height:2px;background:var(--line)}
+.lnk.ok{background:var(--jade)}.lnk.bad{background:var(--crimson)}
+.verdict{margin:6px 0 0;font-size:15px;font-weight:600}
+.verdict.ok{color:var(--jade)}.verdict.bad{color:var(--crimson)}
+.entry{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:13px 0;border-top:1px solid var(--line);align-items:start}
+.entry:first-child{border-top:0}
+.entry .sq{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--sunk);font-size:12.5px;font-weight:700}
+.entry.bad .sq{background:var(--crimson);color:#fff}
+.entry .e{font-weight:650;font-size:15px}.entry .r{font-size:13.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.entry .dec{font-size:13.5px;font-weight:650;margin-top:4px}
+.entry .h{font-size:12px;color:var(--ink3);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry.fresh{animation:fresh 1.4s ease-out}
+@keyframes fresh{from{background:var(--jade-wash)}to{background:transparent}}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+
+/* ---------- lab ---------- */
+.lab{padding:6px 18px 40px}
+.lab h2{margin:4px 0 4px;font-size:22px}
+.lab p{color:var(--ink2);margin:0 0 16px;font-size:14.5px}
+.evgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev{border:0;text-align:left;background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:0 0 0 1px var(--line);cursor:pointer;min-height:64px}
+.ev b{display:block;font-size:15px}.ev span{font-size:13px;color:var(--ink2)}
+.ev.sh{background:var(--brass-wash);box-shadow:0 0 0 1px #E7D9B4}
+.ev:disabled{opacity:.45;cursor:not-allowed}
+.labrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.labrow .btn{flex:1 1 140px}
+
+/* ---------- tab bar, toast, tour ---------- */
+ion-tab-bar{--border:1px solid var(--line)}
+ion-tab-button{--color:var(--ink3);--color-selected:var(--ink);font-weight:600}
+ion-tab-button svg{width:24px;height:24px;margin-bottom:2px}
+ion-tab-button .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--crimson);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:11px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:30000;transition:opacity .25s,transform .25s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:1024px){.toast{bottom:28px}}
+.tour{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 24px));background:rgba(15,36,29,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border-radius:18px;padding:14px 16px;z-index:29000;transform:translateY(150%);visibility:hidden;transition:transform .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+.tour.on{transform:none;visibility:visible;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+@media(max-width:1023px){.tour{right:12px;bottom:calc(92px + env(safe-area-inset-bottom))}}
+.tour .st{font-size:12.5px;opacity:.7;font-weight:650}.tour p{margin:4px 0 12px;font-size:15px;line-height:1.45}
+.tour .row{display:flex;gap:8px;justify-content:flex-end}
+.tour button{border:0;border-radius:999px;height:36px;padding:0 16px;font-weight:650;cursor:pointer}
+.tour .x{background:rgba(255,255,255,.14);color:#fff}.tour .n{background:#fff;color:var(--ink)}
+.caption{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-260%);opacity:0;background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-weight:650;font-size:15px;z-index:29500;transition:transform .35s cubic-bezier(.2,.8,.2,1);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+.caption.on{transform:translate(-50%,0);opacity:1}
+@media(max-width:560px){.finding{flex-wrap:wrap}.finding p{flex:1 1 calc(100% - 30px)}.finding .go{width:100%}#fps{display:none}.title h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<ion-app>
+ <ion-split-pane content-id="main" when="(min-width: 1024px)">
+  <ion-menu content-id="main" type="overlay" swipe-gesture="false" id="menu">
+   <div class="side">
+    <div class="brand" aria-label="AutoBalance">
+     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0F241D"/><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M16 7v18M9 25h14M7 12h18"/><path d="M7 12l-3 7h6zM25 12l-3 7h6z" stroke="#C9A24B"/></g></svg>
+     <b>AutoBalance</b>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <h4 id="sideClientsH">Clients</h4>
+    <div class="clients" id="sideClients"></div>
+    <div class="foot"><div class="avatar">FM</div><div class="who">Fund manager<br><span>Demo desk, sample data</span></div></div>
+   </div>
+  </ion-menu>
+
+  <div class="ion-page" id="main">
+   <ion-header translucent="true">
+    <ion-toolbar>
+     <ion-buttons slot="start"><span id="tbStart"></span></ion-buttons>
+     <ion-title id="tbTitle">AutoBalance</ion-title>
+     <ion-buttons slot="end"><span id="tbEnd" style="display:flex;gap:8px;padding-right:8px"></span></ion-buttons>
+    </ion-toolbar>
+   </ion-header>
+   <ion-content fullscreen="true" id="content">
+    <section class="page listpage" id="pg-clients"></section>
+    <section class="page" id="pg-desk">
+     <div class="desk" id="desk">
+      <div>
+       <div class="title"><div><h1 id="dName">Portfolio</h1><p id="dSub"></p></div></div>
+       <div class="finding" id="finding"></div>
+       <div class="stage" id="stage" aria-label="3D balance plate. Column height is current weight, brass ring is target, glass sleeve is the allowed band. The plate tips toward overweight assets.">
+        <div class="legend"><span>Drag to turn. Column is the weight, ring the target, glass the limit.</span><span id="fps" class="num"></span></div>
+       </div>
+       <div class="grid2">
+        <div class="panel"><h3>Allocation against target</h3><div id="alloc"></div></div>
+        <div class="panel"><h3>Risk and limits</h3><div class="facts" id="facts"></div><p class="hint">Risk uses long-run volatilities and correlations (MPT).</p></div>
+       </div>
+      </div>
+      <div class="insp-wrap" id="inspWrap"><div class="insp" id="inspInline"></div></div>
+     </div>
+    </section>
+    <section class="page" id="pg-shariah"></section>
+    <section class="page" id="pg-audit"></section>
+   </ion-content>
+   <ion-footer id="tabfoot">
+    <ion-tab-bar id="tabbar" selected-tab="clients"></ion-tab-bar>
+   </ion-footer>
+  </div>
+ </ion-split-pane>
+
+ <ion-modal id="sheet" handle="true" can-dismiss="true">
+  <ion-content><div class="insp" id="inspSheet"></div></ion-content>
+ </ion-modal>
+ <ion-modal id="labm" handle="true">
+  <ion-content><div class="lab" id="lab"></div></ion-content>
+ </ion-modal>
+</ion-app>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="caption" id="caption"></div>
+<div class="tour" id="tour" role="dialog" aria-label="Guided demo"><div class="st" id="tStep"></div><p id="tText"></p><div class="row"><button class="x" id="tExit">Exit</button><button class="n" id="tNext">Next</button></div></div>
+
+<script>
+{
+/* ================= engine ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pct=(x,d=1)=>(x*100).toFixed(d)+'%';
+const pts=x=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(1);
+const fmtD=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const MODEL='ab-xai 0.6 (demo)';
+const KEYS=['eq','bd','re','ca'];
+const COL={eq:'var(--a-eq)',bd:'var(--a-bd)',re:'var(--a-re)',ca:'var(--a-ca)'};
+const NM={en:{eq:'Equities',bd:'Bonds',re:'REITs',ca:'Cash'},sh:{eq:'Shariah equities',bd:'Sukuk',re:'Islamic REITs',ca:'Islamic money market'},
+          bm:{eq:'saham',bd:'bon',re:'REIT',ca:'tunai'},bmsh:{eq:'saham patuh Syariah',bd:'sukuk',re:'REIT Islam',ca:'pasaran wang Islam'}};
+const VOL={eq:.011,bd:.003,re:.008,ca:.0002};
+const AVOL={eq:.16,bd:.05,re:.14,ca:.005};
+const CORR={eq:{eq:1,bd:.1,re:.6,ca:0},bd:{eq:.1,bd:1,re:.2,ca:0},re:{eq:.6,bd:.2,re:1,ca:0},ca:{eq:0,bd:0,re:0,ca:1}};
+const RISK={Conservative:.9,Moderate:.6,Growth:.35};
+const BIG=20;
+const SEED=[
+ {id:'TAPS',client:'Tabung Amanah Pekerja Selatan',risk:'Moderate',sh:false,aum:420,t:[.60,.30,.05,.05],w:[.64,.27,.05,.04]},
+ {id:'YPJ',client:'Yayasan Pendidikan Jasin',risk:'Conservative',sh:false,aum:185,t:[.35,.50,.05,.10],w:[.37,.48,.06,.09]},
+ {id:'KGS',client:'Koperasi Guru Sejahtera',risk:'Growth',sh:true,aum:96,t:[.70,.20,.07,.03],w:[.70,.19,.08,.03],hold:{n:'Sinar Logistik Bhd',share:.12,cost:1,px:1.18}},
+ {id:'HFO',client:'Hijrah Family Office',risk:'Growth',sh:false,aum:260,t:[.55,.15,.25,.05],w:[.51,.16,.28,.05]},
+ {id:'TKF',client:'Takaful Keluarga Fund',risk:'Conservative',sh:true,aum:310,t:[.25,.60,.05,.10],w:[.25,.60,.05,.10],hold:{n:'Permata Hartanah Bhd',share:.15,cost:1,px:.84}},
+ {id:'PSB',client:'Pelan Pencen Swasta B',risk:'Moderate',sh:false,aum:150,t:[.50,.35,.10,.05],w:[.44,.41,.10,.05]}];
+const EVENTS=[
+ {n:'Bursa rallies 12%',d:'Over a month',m:{eq:1.12,bd:.995,re:1.04,ca:1}},
+ {n:'Market falls 15%',d:'Sharp sell-off',m:{eq:.85,bd:1.02,re:.92,ca:1}},
+ {n:'BNM raises OPR',d:'Bonds and REITs dip',m:{eq:.98,bd:.97,re:.94,ca:1.001}},
+ {n:'Ringgit weakens',d:'Global shares lift',m:{eq:1.03,bd:.99,re:.99,ca:1}}];
+let S;
+function fresh(){
+  const pf=SEED.map(p=>{const u={},t={};KEYS.forEach((k,i)=>{u[k]=p.w[i]*p.aum;t[k]=p.t[i]});
+    return{...p,t,u,thr:.05,blocked:null,due:false,flag:null,signed:[],hold:p.hold?{...p.hold}:null}});
+  const r=[];for(let i=0;i<20;i++){const x=Math.sin(i*12.9898)*43758.5453;r.push((x-Math.floor(x)-.5)*.034)}
+  return{pf,price:{eq:1,bd:1,re:1,ca:1},date:new Date(2026,10,25),qEnd:new Date(2026,11,31),eqR:r,sel:'TAPS',scale:1,lastFix:null,view:'mgr',lastMove:null,sacDone:false,screen:'desk',blockOpen:false};
+}
+const val=p=>{const v={};let T=0;KEYS.forEach(k=>{v[k]=p.u[k]*S.price[k];T+=v[k]});return{v,T}};
+const wts=p=>{const{v,T}=val(p);const w={};KEYS.forEach(k=>w[k]=v[k]/T);return{w,T}};
+const holdPx=p=>p.hold.px*S.price.eq;
+function state(p){
+  const{w,T}=wts(p);let mx=0,mk='eq';
+  KEYS.forEach(k=>{const d=w[k]-p.t[k];if(Math.abs(d)>Math.abs(mx)){mx=d;mk=k}});
+  const breach=Math.abs(mx)>p.thr+1e-9;let sh=null;
+  if(p.flag&&p.flag.status!=='disposed'){const px=holdPx(p),above=px>=p.hold.cost;
+    if(p.flag.status==='new'||(p.flag.status==='watch'&&above))sh={px,above,val:w.eq*T*p.hold.share,wt:w.eq*p.hold.share,breakeven:p.flag.status==='watch'}}
+  return{w,T,mx,mk,breach,sh,need:(breach||p.due||!!sh)&&!p.blocked}
+}
+function risk(w){let v=0;KEYS.forEach(a=>KEYS.forEach(b=>v+=w[a]*w[b]*AVOL[a]*AVOL[b]*CORR[a][b]));return Math.sqrt(v)}
+const nm=(p,k,l='en')=>(l==='bm'?(p.sh?NM.bmsh:NM.bm):(p.sh?NM.sh:NM.en))[k];
+const lc=s=>s.replace(/^[A-Z][a-z]+/,w=>/Shariah|Islamic/.test(w)?w:w.toLowerCase());
+const and=(a,j=' and ')=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+j+a[a.length-1];
+function vol(){const r=S.eqR.slice(-20),m=r.reduce((a,b)=>a+b,0)/r.length;return Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(r.length-1))*Math.sqrt(252)}
+const cur=()=>S.pf.find(p=>p.id===S.sel);
+const lim=p=>'±'+(p.thr*100).toFixed(p.thr*200%2?1:0)+'%';
+function statusOf(p,st){if(p.blocked)return['due','Blocked'];if(st.sh)return['sh','Shariah action'];if(st.breach)return['over','Over limit'];if(p.due)return['due','Review due'];return['ok','On target']}
+
+/* audit chain */
+let LOG=[],q=Promise.resolve(),SEQ=0,freshSeq=0,broken=new Set(),verified=false;
+async function sha(s){try{if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(_){}
+  let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return'fnv'+h.toString(16).padStart(8,'0')}
+const body=e=>JSON.stringify({seq:e.seq,time:e.time,pf:e.pf,event:e.event,reason:e.reason,inputs:e.inputs,model:e.model,decision:e.decision,prev:e.prev});
+function audit(pf,event,reason,inputs,decision){
+  const time=fmtD(S.date)+' '+new Date().toTimeString().slice(0,5),seq=++SEQ;verified=false;
+  q=q.then(async()=>{const prev=LOG.length?LOG[LOG.length-1].hash:'0'.repeat(64);
+    const e={seq,time,pf,event,reason,inputs,model:MODEL,decision,prev};e.hash=await sha(body(e));LOG.push(e);freshSeq=seq;if(S.screen==='audit')renderAudit();renderNav()});
+}
+async function verify(animate=true){
+  await q;broken=new Set();let prev='0'.repeat(64),first=0;
+  for(const e of LOG){const h=await sha(body(e));if(h!==e.hash||e.prev!==prev){if(!first)first=e.seq}prev=e.hash}
+  if(first)LOG.forEach(e=>{if(e.seq>=first)broken.add(e.seq)});
+  verified=true;S.verdict=first?{bad:true,first}:{bad:false};renderAudit(animate);return first;
+}
+async function tamper(){await q;const e=LOG.find(x=>/APPROVED|MODIFIED|BLOCKED/.test(x.decision))||LOG[0];if(!e)return;
+  e.decision=/BLOCKED/.test(e.decision)?'APPROVED by Fund manager':'BLOCKED by Fund manager';
+  verified=false;S.verdict=null;broken=new Set();S.tampered=e.seq;renderAudit();toast(`Record ${e.seq} was quietly rewritten. Verify the chain to see if it's caught.`)}
+
+/* recommendation logic */
+function trades(p,st,scale){return KEYS.map(k=>({k,d:(p.t[k]-st.w[k])*scale})).filter(x=>Math.abs(x.d)>=.0005).sort((a,b)=>a.d-b.d)}
+function plan(p,st,sc){return st.sh?(st.breach?trades(p,st,sc):[]):trades(p,st,sc)}
+function notional(p,st,sc){let n=plan(p,st,sc).filter(t=>t.d<0).reduce((a,t)=>a-t.d*st.T,0);if(st.sh&&st.sh.above)n+=st.sh.val;return n}
+function signers(p,st,sc){const s=['Fund manager'];if(notional(p,st,sc)>BIG)s.push('CIO');if(st.sh)s.push('Shariah adviser');return s}
+function drivers(p,st){
+  const v=vol(),dr=Math.abs(st.mx)/p.thr,vl=Math.min(2,v/.15),rk=RISK[p.risk];
+  const raw=[['Drift vs limit',dr],['Market volatility',vl*.35],['Client risk profile',rk*.3]];if(st.sh)raw.unshift(['Shariah status',2.2]);
+  const s=raw.reduce((a,b)=>a+b[1],0);return raw.map(([n,x])=>[n,x/s]).sort((a,b)=>b[1]-a[1]);
+}
+function explain(p,st){
+  const k=st.mk,over=st.mx>0,T=trades(p,st,1),sells=T.filter(x=>x.d<0),buys=T.filter(x=>x.d>0),r0=risk(st.w),rt=risk(p.t),v=vol(),s=[];
+  if(st.sh){
+    s.push(`${p.hold.n} was removed from the SC Shariah-compliant list. It is ${pct(st.sh.wt)} of the fund (RM ${st.sh.val.toFixed(2)}m).`);
+    s.push(st.sh.above?`Its price (RM ${st.sh.px.toFixed(2)}) is at or above cost (RM ${p.hold.cost.toFixed(2)}), so under SAC guidance it is sold now. Any gain above the effective-date price is purified (given to charity). The money goes back into compliant ${lc(nm(p,'eq'))}, so the equity weight stays on target.${st.sh.breakeven?' It has now recovered to cost after being held.':''}`
+      :`Its price (RM ${st.sh.px.toFixed(2)}) is below cost (RM ${p.hold.cost.toFixed(2)}). SAC guidance lets the fund hold it until the price recovers to cost, then sell; dividends count toward breakeven. No new purchases, and the copilot alerts at breakeven.`);
+    s.push(`Shariah status, not market drift, drives this decision. Keeping the fund compliant protects the client's mandate${st.breach?`. Equities are also ${pts(st.mx)} points off target, so the drift trades below fix that too`:''}.`);
+    return{s,dv:drivers(p,st),r0,rt};
+  }
+  if(st.breach)s.push(`${nm(p,k)} ${over?'have grown':'have fallen'} to ${pct(st.w[k])} of the portfolio, ${Math.abs(st.mx*100).toFixed(1)} points ${over?'above':'below'} the ${pct(p.t[k],0)} target and beyond the ${lim(p)} limit.`);
+  else s.push(`No asset class is past the ${lim(p)} limit, but the quarterly review is due. The biggest gap is ${lc(nm(p,k))} at ${pts(st.mx)} points.`);
+  if(sells.length&&buys.length)s.push(`Selling ${and(sells.map(x=>Math.abs(x.d*100).toFixed(1)+'% of the portfolio from '+lc(nm(p,x.k))))} and buying ${and(buys.map(x=>lc(nm(p,x.k))))} returns it to the target mix. Expected risk moves from ${pct(r0)} to ${pct(rt)} a year, the level the client agreed to.`);
+  else s.push('Rebalancing returns the portfolio to the target mix the client agreed to.');
+  s.push(`The main reason is the ${lc(nm(p,k))} ${over?'overweight':'underweight'}, then market volatility (equities at ${pct(v,0)} a year, ${v>.155?'above':'near'} the usual 15%). It fits this client's ${p.risk.toLowerCase()} mandate.${p.sh?' All buys stay inside the SC Shariah-compliant list.':''}`);
+  return{s,dv:drivers(p,st),r0,rt};
+}
+function letter(p,st,l){
+  const T=plan(p,st,S.scale),k=st.mk,over=st.mx>0,sg=signers(p,st,S.scale);
+  const who=and(sg.map(x=>'your '+(x==='Fund manager'?'fund manager':x)));
+  const BMW={'Fund manager':'pengurus dana','CIO':'Ketua Pegawai Pelaburan','Shariah adviser':'penasihat Syariah'},whoBM=and(sg.map(x=>BMW[x]),' dan ');
+  if(l==='bm'){
+    if(st.sh)return['Pelanggan yang dihormati,',`Syarikat ${p.hold.n} dalam dana anda telah dikeluarkan daripada senarai sekuriti patuh Syariah Suruhanjaya Sekuriti Malaysia.`,
+      st.sh.above?'Untuk memastikan dana anda kekal patuh Syariah, kami akan menjual pegangan ini dan melabur semula dalam syarikat yang patuh Syariah. Campuran pelaburan anda tidak berubah.'
+      :'Harganya masih di bawah kos asal. Mengikut panduan Majlis Penasihat Syariah, dana boleh menyimpannya sehingga harga kembali ke paras kos, kemudian menjualnya. Tiada pembelian baharu akan dibuat.',
+      `Keputusan ini akan disemak dan ditandatangani oleh ${whoBM} anda sebelum sebarang dagangan dibuat.`];
+    return['Pelanggan yang dihormati,',st.breach?`Portfolio anda telah menyimpang daripada campuran yang dipersetujui. Pegangan ${nm(p,k,'bm')} kini ${pct(st.w[k],0)}, sedangkan sasaran anda ${pct(p.t[k],0)}.`:'Semakan suku tahunan mendapati portfolio anda sedikit menyimpang daripada campuran yang dipersetujui.',
+      `Untuk mengekalkan tahap risiko yang dipersetujui, kami akan ${and(T.map(t=>(t.d<0?'mengurangkan ':(t.k==='ca'?'menambah ':'membeli '))+nm(p,t.k,'bm')),' dan ')}.`,
+      `Perubahan ini akan disemak dan ditandatangani oleh ${whoBM} anda sebelum sebarang dagangan dibuat.`];
+  }
+  if(st.sh)return['Dear client,',`${p.hold.n}, a company in your fund, has been removed from the Securities Commission Malaysia's list of Shariah-compliant securities.`,
+    st.sh.above?'To keep your fund Shariah-compliant, we will sell this holding and reinvest in compliant companies. Your overall investment mix does not change.'
+    :'Its price is still below what the fund paid. Under Shariah Advisory Council guidance, the fund may hold it until the price recovers to cost, then sell. No new purchases will be made.',
+    `${who[0].toUpperCase()+who.slice(1)} will review and sign this before any trade is placed.`];
+  return['Dear client,',st.breach?`Your portfolio has moved away from the mix we agreed. ${nm(p,k)} ${over?'have grown':'have fallen'} to ${pct(st.w[k],0)} with recent market moves, while your plan is ${pct(p.t[k],0)}.`:'Our quarterly review found your portfolio has drifted slightly from the agreed mix.',
+    `To keep your risk at the level you chose, we will ${and(T.map(t=>(t.d<0?'reduce ':(t.k==='ca'?'add to ':'buy more '))+lc(nm(p,t.k))))}.`,
+    `${who[0].toUpperCase()+who.slice(1)} will review and sign this before any trade is placed.`];
+}
+const inputs=(p,st)=>KEYS.map(k=>`${k} ${pct(st.w[k])}/${pct(p.t[k],0)}`).join('; ')+`; σp ${pct(risk(st.w))}; vol ${pct(vol(),0)}; limit ${lim(p)}`+(st.sh?`; ${p.hold.n} px ${st.sh.px.toFixed(2)} cost ${p.hold.cost.toFixed(2)}`:'');
+function compliance(p,st){
+  const sg=signers(p,st,S.scale),n=notional(p,st,S.scale);
+  const trig=st.sh?`SAC Shariah list reclassification of ${p.hold.n}`:st.breach?`Drift ${pts(st.mx)} pts on ${lc(nm(p,st.mk))}, beyond the ${lim(p)} mandate limit`:'Quarterly calendar review (backstop)';
+  const rule=st.sh?`SAC disposal guidance: price ${st.sh.above?'at or above':'below'} cost, so ${st.sh.above?'dispose; gains above the effective-date price are purified':'hold to breakeven (dividends count), no new buys'}. BNM AI paper: Shariah-related AI must be explainable and traceable; AI supports, not replaces, Shariah judgement.`
+    :`Client mandate (target weights, ${lim(p)} band). BNM AI paper: firms must be able to explain, challenge and correct AI-driven decisions, with thresholds for human approval.`;
+  return[['Trigger',trig],['Model',`${MODEL}; explanations computed only for flagged portfolios`],['Inputs',inputs(p,st)],['Trade size',`RM ${n.toFixed(2)}m one way (CIO co-signs above RM ${BIG}m)`],['Sign-off',sg.join(' + ')],['Rule basis',rule],['Record',`Entry ${SEQ+1}, hashed with entry ${SEQ} and kept in write-once storage (cf. SEC 17a-4)`]];
+}
+function nudgeFor(p,st){
+  if(st.sh)return st.sh.above?'Blocking a profitable disposal breaches SAC guidance for a Shariah mandate. The Shariah adviser will see this block.':'Refusing to plan the exit of a loss-making, non-compliant stock can be the disposition effect. SAC guidance allows holding only until breakeven.';
+  const eq=p.t.eq-st.w.eq;
+  if(eq<-.01&&S.lastMove==='up')return"Letting winners run past the mandate after a rally can be overconfidence or recency bias. Rebalancing keeps the client's agreed risk.";
+  if(eq>.01&&S.lastMove==='down')return'Not buying after a fall can be loss aversion. Rebalancing into weakness is the disciplined rule.';
+  return'';
+}
+const evName=st=>st.sh?'Shariah reclassification':st.breach?'Drift breach':'Quarterly review';
+function sign(p){
+  const st=state(p),sg=signers(p,st,S.scale),nx=sg.find(s=>!p.signed.includes(s));if(!nx)return;
+  p.signed.push(nx);try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}
+  if(p.signed.length<sg.length){audit(p.id,evName(st),`Signed by ${nx}; waiting for ${sg.filter(s=>!p.signed.includes(s)).join(', ')}`,inputs(p,st),`SIGNED by ${nx}`);toast(`Signed as ${nx}. Waiting for ${sg.find(s=>!p.signed.includes(s))}.`);render();return}
+  execute(p,st,explain(p,st),sg);
+}
+function execute(p,st,x,sg){
+  const sc=S.scale,T=plan(p,st,sc);let n=1;const lines=[],who=sg.join(' + ');
+  const fx=(sym,side,rm)=>lines.push(`8=FIX.4.4|35=D|11=${p.id}-${SEQ+1}-${n++}|55=${sym}|54=${side}|152=${(rm*1e6).toFixed(0)}|15=MYR|40=1|59=0|`);
+  let dec,msg;
+  if(st.sh){if(st.sh.above){fx(p.hold.n.replace(/\W+/g,'').toUpperCase().slice(0,10),2,st.sh.val);fx('SHARIAH-EQ-BASKET',1,st.sh.val);p.flag.status='disposed';p.hold.share=0;dec=`APPROVED disposal by ${who}`;msg=`Disposal approved. Order draft sent to the OMS queue.`}
+    else{p.flag.status='watch';dec=`APPROVED hold-to-breakeven by ${who}`;msg='Hold approved. New buys blocked; alert set at breakeven.'}}
+  T.forEach(t=>fx(t.k.toUpperCase()+'-BASKET',t.d<0?2:1,Math.abs(t.d)*st.T));
+  T.forEach(t=>{p.u[t.k]=(st.w[t.k]+t.d)*st.T/S.price[t.k]});
+  if(T.length)p.due=false;
+  if(!dec){dec=sc<1?`MODIFIED (${Math.round(sc*100)}%) by ${who}`:`APPROVED by ${who}`;msg=`Rebalance approved by ${who}. Order draft created.`}
+  if(lines.length)S.lastFix={id:p.id,txt:lines.join('\n')};
+  p.signed=[];audit(p.id,evName(st),x.s[0],inputs(p,st),dec);S.scale=1;toast(msg);render();
+}
+function block(p,st,why){const n=nudgeFor(p,st);p.blocked={why,nudge:n};p.signed=[];S.blockOpen=false;
+  audit(p.id,evName(st),'Blocked: '+why+(n?' (bias check shown)':''),inputs(p,st),'BLOCKED by Fund manager');S.scale=1;toast('Blocked and logged.');render()}
+function move(m,label){
+  KEYS.forEach(k=>S.price[k]*=m[k]);{const lr=Math.log(m.eq),n=Math.abs(lr)>.03?3:1;for(let i=0;i<n;i++)S.eqR.push(lr/n)}
+  S.lastMove=m.eq>1.005?'up':m.eq<.995?'down':S.lastMove;S.pf.forEach(p=>{p.blocked=null;p.signed=[]});S.blockOpen=false;
+  if(label)audit('ALL','Market event',label,KEYS.map(k=>`${k}×${m[k]}`).join(' '),'Logged (no trade)');render();
+}
+function doEvent(i){const e=EVENTS[i];S.date=new Date(S.date.getTime()+864e5);move(e.m,e.n);toast(e.n+'.')}
+function nextDay(){
+  const g=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  const m={};KEYS.forEach(k=>m[k]=Math.exp(VOL[k]*g()*1.6+.0002));S.date=new Date(S.date.getTime()+864e5);
+  if(S.date>S.qEnd){S.pf.forEach(p=>{if(Math.abs(state(p).mx)>=.01)p.due=true});audit('ALL','Quarterly backstop','Calendar review: portfolios with 1 pt drift or more flagged',fmtD(S.qEnd),'Logged (no trade)');
+    const y=S.qEnd.getFullYear(),mo=S.qEnd.getMonth();S.qEnd=new Date(y+(mo===11?1:0),(mo+3)%12+1,0)}
+  move(m,null);
+}
+function sacUpdate(){
+  if(S.sacDone)return;S.sacDone=true;if(S.date<new Date(2026,10,27))S.date=new Date(2026,10,27);
+  S.pf.forEach(p=>{if(p.hold)p.flag={status:'new'};p.signed=[]});
+  audit('ALL','SC Shariah list update','SAC list effective 27 Nov 2026 (simulated): 2 holdings reclassified non-compliant',S.pf.filter(p=>p.hold).map(p=>p.hold.n).join('; '),'Logged (no trade)');
+  S.sel='KGS';S.scale=1;toast('SC Shariah list updated. 2 holdings removed.');render();
+}
+
+/* ================= UI ================= */
+const ICON={
+ desk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 19h12M4 8h16"/><path d="M4 8l-2 5h4zM20 8l-2 5h4z"/></svg>',
+ clients:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.6 2.6H18.4V9.4L21 12l-2.6 2.6v3.8h-3.8L12 21l-2.6-2.6H5.6v-3.8L3 12l2.6-2.6V5.6h3.8z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+ chain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8" width="8" height="8" rx="3"/><rect x="13" y="8" width="8" height="8" rx="3"/><path d="M9 12h6"/></svg>',
+ lab:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/><path d="M7.5 15h9"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>'
+};
+const wide=()=>matchMedia('(min-width: 1024px)').matches;
+const xwide=()=>matchMedia('(min-width: 1280px)').matches;
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function go(screen){S.screen=screen;if(screen!=='desk')closeSheet();render();const c=$('content');c.scrollToTop&&c.scrollToTop(250)}
+function openClient(id){S.sel=id;S.scale=1;S.blockOpen=false;S.screen='desk';render();const c=$('content');c.scrollToTop&&c.scrollToTop(200)}
+function needCount(){return S.pf.filter(p=>state(p).need).length}
+function shCount(){return S.pf.filter(p=>state(p).sh).length}
+
+function renderNav(){
+  const n=needCount(),sh=shCount(),scr=S.screen==='clients'?'desk':S.screen;
+  $('nav').innerHTML=[['desk','Desk',ICON.desk,n?`<span class="count num">${n}</span>`:''],['shariah','Shariah watch',ICON.star,sh?`<span class="count b num">${sh}</span>`:''],['audit','Audit trail',ICON.chain,`<span style="margin-left:auto;font-size:13px;color:var(--ink3)" class="num">${SEQ}</span>`]]
+    .map(([k,l,i,c])=>`<button data-go="${k}" aria-current="${scr===k?'page':'false'}">${i}${l}${c}</button>`).join('');
+  $('nav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  const tabs=[['clients','Clients',ICON.clients,n],['shariah','Shariah',ICON.star,sh],['audit','Audit',ICON.chain,0]];
+  const selTab=S.screen==='desk'?'clients':S.screen;
+  $('tabbar').innerHTML=tabs.map(([k,l,i,c])=>`<ion-tab-button tab="${k}" ${selTab===k?'selected':''}>${i}<ion-label>${l}</ion-label>${c?`<span class="badge num">${c}</span>`:''}</ion-tab-button>`).join('');
+  $('tabbar').setAttribute('selected-tab',selTab);
+  $('tabbar').querySelectorAll('ion-tab-button').forEach(b=>b.onclick=()=>go(b.getAttribute('tab')));
+}
+function clientRow(p){
+  const st=state(p),[cls,lbl]=statusOf(p,st);let acc=0;
+  const segs=KEYS.map(k=>`<i style="width:${(st.w[k]*100).toFixed(2)}%;background:${COL[k]}"></i>`).join('');
+  const ticks=KEYS.slice(0,3).map(k=>{acc+=p.t[k];return`<b style="left:${(acc*100).toFixed(2)}%"></b>`}).join('');
+  return`<button class="crow" data-id="${p.id}" aria-current="${p.id===S.sel&&S.screen==='desk'}"><div class="top"><span class="n">${esc(p.client)}</span><span class="d num" style="color:${st.breach?'var(--crimson)':'inherit'}">${pts(st.mx)}</span></div>
+    <div class="sub"><span>${p.risk}${p.sh?', Shariah':''}, RM ${st.T.toFixed(0)}m</span><span class="st ${cls}">${lbl}</span></div><div class="alloc">${segs}${ticks}</div></button>`;
+}
+function sorted(){return S.pf.slice().sort((a,b)=>{const A=state(a),B=state(b);return(B.need-A.need)||(!!B.sh-!!A.sh)||(Math.abs(B.mx)/b.thr-Math.abs(A.mx)/a.thr)})}
+function renderSide(){
+  const L=sorted();$('sideClients').innerHTML=L.map(clientRow).join('');
+  $('sideClients').querySelectorAll('.crow').forEach(b=>b.onclick=()=>openClient(b.dataset.id));
+  const n=needCount();$('sideClientsH').textContent=n?`Clients, ${n} need${n>1?'':'s'} you`:'Clients, all on target';
+}
+function renderClientsPage(){
+  const L=sorted(),n=needCount(),aum=L.reduce((a,p)=>a+state(p).T,0);
+  $('pg-clients').innerHTML=`<div class="title"><div><h1>${n?`${n} client${n>1?'s':''} need${n>1?'':'s'} you`:'All clients on target'}</h1><p>${fmtD(S.date)}</p></div></div>
+   <div class="summary"><div><b class="num">RM ${aum.toFixed(0)}m</b>under management</div><div><b class="num">${L.length}</b>mandates</div><div><b class="num">${SEQ}</b>audit entries</div></div>
+   ${L.map(clientRow).join('')}`;
+  $('pg-clients').querySelectorAll('.crow').forEach(b=>b.onclick=()=>openClient(b.dataset.id));
+}
+function renderToolbar(){
+  const compact=!wide(),onDetail=S.screen==='desk';
+  $('tbStart').innerHTML=compact&&onDetail?`<button class="back" id="bk">${ICON.back}Clients</button>`:'';
+  if($('bk'))$('bk').onclick=()=>go('clients');
+  const t={clients:'Clients',desk:onDetail?(compact?'':''):'',shariah:'Shariah watch',audit:'Audit trail'}[S.screen]||'';
+  $('tbTitle').textContent=S.screen==='desk'?(compact?'':'Desk'):t;
+  const p=cur(),st=state(p);
+  const review=onDetail&&!xwide()&&st.need?`<button class="tb-btn" id="tbRev" style="background:var(--ink);color:#fff;box-shadow:none">Review</button>`:'';
+  $('tbEnd').innerHTML=`${review}<button class="tb-btn" id="tbLab" aria-label="Scenario lab">${ICON.lab}<span class="lablbl">Scenario lab</span></button>`;
+  if(compact)$('tbEnd').querySelector('.lablbl').style.display='none';
+  $('tbLab').onclick=openLab;if($('tbRev'))$('tbRev').onclick=openSheet;
+  $('tabfoot').style.display=compact?'':'none';
+}
+function renderDesk(){
+  const p=cur(),st=state(p),[cls,lbl]=statusOf(p,st);
+  $('dName').textContent=p.client;
+  $('dSub').textContent=`${p.risk} mandate${p.sh?', Shariah-compliant':''}. RM ${st.T.toFixed(1)}m. Drift limit ${lim(p)}.`;
+  let f;
+  if(p.blocked)f=`Blocked: ${p.blocked.why}. The copilot checks again after the next market move.`;
+  else if(st.sh)f=st.sh.above?`${p.hold.n} left the Shariah list. Its price is above cost, so SAC guidance says sell.`:`${p.hold.n} left the Shariah list. It is below cost, so the fund holds it until breakeven.`;
+  else if(st.breach)f=`${nm(p,st.mk)} are ${Math.abs(st.mx*100).toFixed(1)} points ${st.mx>0?'over':'under'} target. A rebalance is ready to sign.`;
+  else if(p.due)f='The quarterly review is due. A small tidy-up trade is ready.';
+  else if(p.flag&&p.flag.status==='watch')f=`Holding ${p.hold.n} until it recovers to cost. No new buys.`;
+  else f=`On target. The largest gap is ${lc(nm(p,st.mk))} at ${pts(st.mx)} points.`;
+  const showGo=st.need&&!xwide();
+  $('finding').className='finding '+(p.blocked?'due':cls);
+  $('finding').innerHTML=`<span class="dot"></span><p>${esc(f)}</p>${showGo?`<button class="go" id="fGo">Review and sign</button>`:''}`;
+  if($('fGo'))$('fGo').onclick=openSheet;
+  $('alloc').innerHTML=`<div class="arow"><span></span><span class="h">Asset</span><span class="h r">Now</span><span class="h r">Target</span><span class="h r">Drift</span></div>`+KEYS.map(k=>{
+    const d=st.w[k]-p.t[k],br=Math.abs(d)>p.thr,pos=Math.max(2,Math.min(98,50+d/(4*p.thr)*100));
+    return`<div class="arow"><span class="sw" style="background:${COL[k]}"></span><span>${nm(p,k)}</span><span class="r num">${pct(st.w[k])}</span><span class="r num" style="color:var(--ink2)">${pct(p.t[k],0)}</span><span class="r num dv" style="color:${br?'var(--crimson)':'inherit'}">${pts(d)}</span>
+     <div class="gauge" title="Band shows the ±limit around target"><div class="band" style="left:25%;width:50%"></div><div class="t" style="left:50%"></div><div class="c ${br?'x':''}" style="left:${pos}%"></div></div></div>`}).join('');
+  const r=risk(st.w),rt=risk(p.t),days=Math.ceil((S.qEnd-S.date)/864e5);
+  $('facts').innerHTML=`<div class="fact"><span>Expected risk now</span><div class="v"><b class="num" style="color:${Math.abs(r-rt)>.004?'var(--crimson)':'inherit'}">${pct(r)}</b><small class="num">target ${pct(rt)}</small></div></div>
+   <div class="fact"><span>Equity volatility</span><b class="num">${pct(vol(),0)} <small>a year</small></b></div>
+   <div class="fact"><span>Quarterly backstop</span><b class="num">${days>0?days:0} <small>days</small></b></div>
+   <div class="fact"><span>Drift limit</span><span class="stepper"><button id="thrM" aria-label="Narrow limit">−</button><span class="num" id="thrV">${lim(p)}</span><button id="thrP" aria-label="Widen limit">+</button></span></div>`;
+  const chg=dl=>{const old=lim(p);p.thr=Math.min(.1,Math.max(.02,Math.round((p.thr+dl)*1000)/1000));p.signed=[];audit(p.id,'Mandate setting','Drift limit changed',`${old} to ${lim(p)}`,'Changed by Fund manager');render()};
+  $('thrM').onclick=()=>chg(-.005);$('thrP').onclick=()=>chg(.005);
+  $('desk').classList.toggle('split',xwide());$('inspWrap').style.display=xwide()?'':'none';
+  if(scene3d)scene3d.set(p,st);
+}
+/* inspector */
+function inspHTML(){
+  const p=cur(),st=state(p);
+  if(p.blocked)return`<div class="empty"><h2>Blocked</h2><p>${esc(p.blocked.why)}. The copilot checks again after the next market move.</p>${p.blocked.nudge?`<p class="nudge">${esc(p.blocked.nudge)}</p>`:''}<div class="blockrow"><button class="btn ghost" data-a="recheck">Check again now</button></div></div>`;
+  if(!st.need){
+    const fix=S.lastFix&&S.lastFix.id===p.id?`<div class="sec" style="text-align:left"><h4>Last order draft for the OMS (not sent)</h4><pre class="fix">${esc(S.lastFix.txt)}</pre></div>`:'';
+    const w=p.flag&&p.flag.status==='watch'?`<p style="margin-top:10px">Watching ${esc(p.hold.n)}: RM ${holdPx(p).toFixed(2)} against cost RM ${p.hold.cost.toFixed(2)}.</p>`:'';
+    return`<div class="empty">${ICON.check}<h2>Nothing to sign</h2><p>${esc(p.client)} is inside its limits. Expected risk ${pct(risk(st.w))} against a ${pct(risk(p.t))} target.</p>${w}</div>${fix}`;
+  }
+  const x=explain(p,st),sc=S.scale,T=plan(p,st,sc),sg=signers(p,st,sc),nextS=sg.find(s=>!p.signed.includes(s));
+  const kind=st.sh?['var(--brass)','Shariah action']:st.breach?['var(--crimson)','Over limit']:['var(--ink2)','Quarterly review'];
+  const title=st.sh?(st.sh.above?`Sell ${p.hold.n}`:`Hold ${p.hold.n} to breakeven`):`Rebalance ${p.client}`;
+  let raw0,raw1;
+  if(st.sh){raw0=`SAC list ${fmtD(S.date)}: ${esc(p.hold.n)} non-compliant; weight ${pct(st.sh.wt)}; px ${st.sh.px.toFixed(2)} vs cost ${p.hold.cost.toFixed(2)}`;raw1=st.sh.above?`SELL ${esc(p.hold.n)} RM ${st.sh.val.toFixed(2)}m; BUY compliant basket RM ${st.sh.val.toFixed(2)}m`:`HOLD to breakeven; buys blocked; alert at px ≥ ${p.hold.cost.toFixed(2)}`}
+  else{raw0=`${esc(nm(p,st.mk))} ${pct(st.w[st.mk])} vs ${pct(p.t[st.mk],0)}; drift ${pts(st.mx)} pts; σp ${pct(x.r0)} vs ${pct(x.rt)}`;raw1='% of portfolio: '+T.map(t=>`${t.d<0?'sell':'buy'} ${Math.abs(t.d*100).toFixed(1)} ${esc(lc(nm(p,t.k)))}`).join(', ')}
+  const drv=x.dv.map(([n,v])=>`${n.split(' ')[0].toLowerCase()} ${v.toFixed(2)}`).join(', ');
+  let body;
+  if(S.view==='mgr')body=`<div class="sbs"><div class="hd">Model output</div><div class="hd">In plain words</div><div>${raw0}</div><div>${esc(x.s[0])}</div><div>${raw1}</div><div>${esc(x.s[1]||'')}</div><div>Drivers: ${esc(drv)}</div><div>${esc(x.s[2])}</div></div>`;
+  else if(S.view==='cmp')body=`<dl class="dl">${compliance(p,st).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+  else{const L=letter(p,st,S.view==='bm'?'bm':'en');body=`<div class="note">${L.map(t=>`<p>${esc(t)}</p>`).join('')}</div><div class="note-actions"><span>Draft only. Nothing is sent.</span><button class="link" data-a="copy">Copy note</button></div>`}
+  const shRows=st.sh&&st.sh.above?`<div class="tr"><span class="sell">Sell</span><span>${esc(p.hold.n)}</span><span class="r num">${pct(st.sh.wt)}</span><span class="r num">RM ${st.sh.val.toFixed(1)}m</span></div><div class="tr"><span class="buy">Buy</span><span>Compliant basket</span><span class="r num">${pct(st.sh.wt)}</span><span class="r num">RM ${st.sh.val.toFixed(1)}m</span></div>`:'';
+  const rows=shRows+T.map(t=>`<div class="tr"><span class="${t.d<0?'sell':'buy'}">${t.d<0?'Sell':'Buy'}</span><span>${esc(nm(p,t.k))}</span><span class="r num">${pts(t.d)}</span><span class="r num">RM ${(Math.abs(t.d)*st.T).toFixed(1)}m</span></div>`).join('');
+  const holdOnly=st.sh&&!st.sh.above&&!T.length;
+  const sgWhy={'Fund manager':'Owns the mandate','CIO':`Trade above RM ${BIG}m`,'Shariah adviser':'Shariah decision'};
+  return`<div class="kind"><i style="background:${kind[0]}"></i>${kind[1]}</div><h2>${esc(title)}</h2>
+   <ion-segment value="${S.view}" id="seg"><ion-segment-button value="mgr"><ion-label>Manager</ion-label></ion-segment-button><ion-segment-button value="en"><ion-label>Client</ion-label></ion-segment-button><ion-segment-button value="bm"><ion-label>Klien BM</ion-label></ion-segment-button><ion-segment-button value="cmp"><ion-label>Compliance</ion-label></ion-segment-button></ion-segment>
+   ${body}
+   <div class="sec"><h4>What drove it</h4><div class="drv">${x.dv.map(([n,v])=>`<span>${n}</span><span class="t"><i style="width:${(v*100).toFixed(0)}%"></i></span><span class="v num">${v.toFixed(2)}</span>`).join('')}</div></div>
+   ${holdOnly?`<div class="sec"><h4>Action</h4><p style="margin:0;font-size:14.5px">Hold ${esc(p.hold.n)} until breakeven. Block new buys. Alert when price reaches RM ${p.hold.cost.toFixed(2)}.</p></div>`
+   :`<div class="sec"><h4>Trades, RM ${st.T.toFixed(1)}m fund</h4><div class="trades">${rows}</div></div>`}
+   ${T.length&&!p.signed.length?`<div class="sec"><h4>Trade size: ${Math.round(sc*100)}% of the suggestion</h4><ion-range id="rng" min="25" max="100" step="5" value="${Math.round(sc*100)}" aria-label="Trade size"></ion-range></div>`:''}
+   <div class="sec"><h4>Sign-off</h4><div class="signers">${sg.map((s,i)=>{const d=p.signed.includes(s),nx=s===nextS;return`<div class="signer ${d?'done':nx?'next':''}"><span class="c">${d?'✓':i+1}</span><div><div class="who">${s}</div><div class="why">${sgWhy[s]}</div></div>${d?'<span class="stamp">Signed</span>':''}</div>`}).join('')}</div>
+   <div class="slide ${st.sh?'sh':''}" id="slide"><div class="fill"></div><div class="lbl">Slide to sign as ${nextS}</div><button class="knob" id="knob" aria-label="Sign as ${nextS}">${ICON.arrow}</button></div>
+   ${S.blockOpen?`<div class="blockbox"><b style="font-size:14px">Why are you blocking this?</b><select id="why"><option>Waiting for client instruction</option><option>Market too volatile, review tomorrow</option><option>Liquidity window closed</option><option>I disagree with the model</option></select>${nudgeFor(p,st)?`<p class="nudge" style="margin:0 0 10px">${esc(nudgeFor(p,st))}</p>`:''}<div class="row"><button class="btn ghost" data-a="cancelblock">Cancel</button><button class="btn red" data-a="block">Block and log</button></div></div>`
+   :`<div class="blockrow"><button class="link" style="color:var(--crimson)" data-a="openblock">Block with a reason</button></div>`}</div>`;
+}
+function wireInsp(root){
+  const p=cur(),st=state(p);
+  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='recheck'){p.blocked=null;render()}
+    if(a==='openblock'){S.blockOpen=true;renderInsp()}
+    if(a==='cancelblock'){S.blockOpen=false;renderInsp()}
+    if(a==='block')block(p,st,root.querySelector('#why').value);
+    if(a==='copy'){const t=[...root.querySelectorAll('.note p')].map(x=>x.textContent).join('\n\n');navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Note copied.'),()=>toast('Copy is blocked in this view.'))}});
+  const seg=root.querySelector('#seg');if(seg)seg.addEventListener('ionChange',e=>{S.view=e.detail.value;renderInsp()});
+  const rng=root.querySelector('#rng');if(rng)rng.addEventListener('ionKnobMoveEnd',e=>{S.scale=rng.value/100;renderInsp()});
+  if(rng)rng.addEventListener('ionChange',e=>{S.scale=e.detail.value/100;renderInsp()});
+  const sl=root.querySelector('#slide');if(sl)wireSlide(sl,()=>sign(cur()));
+}
+function wireSlide(sl,done){
+  const kn=sl.querySelector('.knob'),fill=sl.querySelector('.fill');let start=null,x=0,moved=false;
+  const max=()=>sl.clientWidth-54;
+  const set=v=>{x=Math.max(0,Math.min(max(),v));kn.style.transform=`translateX(${x}px)`;fill.style.width=(x+54)+'px'};
+  kn.addEventListener('pointerdown',e=>{start=e.clientX-x;moved=false;kn.setPointerCapture(e.pointerId);kn.style.transition=fill.style.transition='none'});
+  kn.addEventListener('pointermove',e=>{if(start===null)return;moved=true;set(e.clientX-start)});
+  const end=()=>{if(start===null)return;start=null;kn.style.transition=fill.style.transition='transform .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1)';
+    if(x>max()*.86){set(max());setTimeout(done,180)}else{set(0);if(!moved){sl.animate([{transform:'translateX(0)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:260});toast('Slide the button to sign.')}}};
+  kn.addEventListener('pointerup',end);kn.addEventListener('pointercancel',end);
+  kn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(max());setTimeout(done,150)}});
+  sl._auto=()=>new Promise(res=>{kn.style.transition=fill.style.transition='transform .75s cubic-bezier(.45,.05,.25,1),width .75s cubic-bezier(.45,.05,.25,1)';requestAnimationFrame(()=>set(max()));setTimeout(()=>{done();res()},900)});
+}
+function renderInsp(){
+  const html=inspHTML();
+  if(xwide()&&S.screen==='desk'){$('inspInline').innerHTML=html;wireInsp($('inspInline'))}
+  const sh=$('sheet');if(sh.isOpen){$('inspSheet').innerHTML=html;wireInsp($('inspSheet'))}
+}
+async function openSheet(){if(xwide())return;const m=$('sheet');await customElements.whenDefined('ion-modal');
+  m.breakpoints=[0,.6,.94];m.initialBreakpoint=.94;$('inspSheet').innerHTML=inspHTML();wireInsp($('inspSheet'));m.isOpen=true}
+function closeSheet(){const m=$('sheet');if(m.isOpen)m.isOpen=false}
+async function openLab(){const m=$('labm');await customElements.whenDefined('ion-modal');m.breakpoints=wide()?undefined:[0,.75,1];m.initialBreakpoint=wide()?undefined:.75;renderLab();m.isOpen=true}
+function renderLab(){
+  $('lab').innerHTML=`<h2>Scenario lab</h2><p>Move the simulated market and watch the copilot respond. Everything here is sample data.</p>
+   <div class="evgrid">${EVENTS.map((e,i)=>`<button class="ev" data-e="${i}"><b>${e.n}</b><span>${e.d}</span></button>`).join('')}
+   <button class="ev sh" id="lSac" ${S.sacDone?'disabled':''}><b>SC Shariah list update</b><span>${S.sacDone?'Already applied':'Last Friday of November'}</span></button>
+   <button class="ev" id="lDay"><b>Next trading day</b><span>Random daily moves</span></button></div>
+   <div class="labrow"><button class="btn dark" id="lTour">${ICON.play.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Play guided demo</button><button class="btn ghost" id="lReset">Reset demo</button></div>`;
+  $('lab').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{doEvent(+b.dataset.e);$('labm').isOpen=false});
+  $('lSac').onclick=()=>{sacUpdate();$('labm').isOpen=false};$('lDay').onclick=()=>{nextDay();toast('Next trading day.')};
+  $('lReset').onclick=()=>{reset();$('labm').isOpen=false;toast('Demo reset.')};$('lTour').onclick=()=>{$('labm').isOpen=false;tourGo(0)};
+}
+function renderShariah(){
+  const shp=S.pf.filter(p=>p.sh),nd=new Date(2026,10,27),days=Math.ceil((nd-S.date)/864e5);
+  const hold=shp.map(p=>{const st=state(p),px=holdPx(p);let s,c,prog;
+    if(!p.flag){s='Compliant';c='var(--jade)'}else if(p.flag.status==='new'){s=px>=p.hold.cost?'Sell: above cost':'Hold: below cost';c='var(--brass)'}
+    else if(p.flag.status==='watch'){s='Holding to breakeven';c='var(--brass)';prog=Math.min(1,px/p.hold.cost)}else{s='Sold and purified';c='var(--jade)'}
+    return`<div class="holding"><div><div class="n">${esc(p.hold.n)}</div><div class="m">${esc(p.client)}, ${p.flag&&p.flag.status==='disposed'?'position sold':pct(st.w.eq*p.hold.share)+' of fund'}, price RM ${px.toFixed(2)}, cost RM ${p.hold.cost.toFixed(2)}</div></div><div class="s" style="color:${c}">${s}</div>${prog!==undefined?`<div class="prog" aria-label="Recovery to cost"><i style="width:${(prog*100).toFixed(0)}%"></i></div>`:''}</div>`}).join('');
+  $('pg-shariah').innerHTML=`<div class="title"><div><h1>Shariah watch</h1><p>${shp.length} Shariah mandates, RM ${shp.reduce((a,p)=>a+state(p).T,0).toFixed(0)}m</p></div></div>
+   <p class="lead">The Securities Commission's Shariah Advisory Council updates its list of Shariah-compliant securities on the last Friday of May and November. When a holding drops off, the copilot applies the SAC disposal guidance and asks the Shariah adviser to co-sign.</p>
+   <div class="panel calendar" style="margin-bottom:16px"><div class="cal"><div class="m">Nov 2026</div><div class="d num">27</div></div><div><h3 style="margin:0 0 4px">${S.sacDone?'List updated on 27 Nov 2026':days>0?`Next list update in ${days} day${days>1?'s':''}`:'List update due today'}</h3><p style="margin:0;color:var(--ink2);font-size:14.5px">${S.sacDone?'Two holdings were reclassified as non-compliant in this simulation.':'Holdings are screened the moment the new list is published.'}</p>${S.sacDone?'':'<button class="btn brass" id="shSim" style="margin-top:10px">Simulate the list update</button>'}</div></div>
+   <div class="panel" style="margin-bottom:16px"><h3>Holdings under review</h3>${hold}</div>
+   <div class="rules"><div class="panel rule"><h3><span style="width:10px;height:10px;border-radius:50%;background:var(--jade);display:inline-block"></span>Price at or above cost</h3><p>Sell the reclassified stock. Gains up to the effective-date price may be kept; any gain above it is purified, given to charity. Reinvest in compliant stocks.</p></div>
+   <div class="panel rule"><h3><span style="width:10px;height:10px;border-radius:50%;background:var(--brass);display:inline-block"></span>Price below cost</h3><p>The fund may hold it until the price recovers to cost, counting dividends, then sell. No new purchases. The copilot alerts at breakeven.</p></div></div>`;
+  if($('shSim'))$('shSim').onclick=sacUpdate;
+  document.querySelectorAll('#pg-shariah .holding').forEach((h,i)=>h.style.cursor='pointer');
+}
+function renderAudit(animate){
+  if(S.screen!=='audit')return;
+  const v=S.verdict;
+  $('pg-audit').innerHTML=`<div class="title"><div><h1>Audit trail</h1><p>${LOG.length} entries, each hashed with the one before it</p></div></div>
+   <p class="lead">Every decision is stored with its reason, inputs, model version and signatures, then SHA-256 hashed together with the previous entry and kept in write-once storage. Editing any old record breaks every link after it.</p>
+   <div class="actions"><button class="btn jade" id="aVer">Verify chain</button><button class="btn ghost" id="aTam" style="color:var(--crimson)">Try to tamper with a record</button><button class="btn ghost" id="aCopy">Copy log</button></div>
+   <div class="panel" style="margin-bottom:16px"><div class="chainbar" id="cbar">${LOG.map((e,i)=>`${i?`<span class="lnk" data-i="${i}"></span>`:''}<span class="blk num" data-s="${e.seq}">${e.seq}</span>`).join('')}</div>
+   <p class="verdict ${v?(v.bad?'bad':'ok'):''}" id="verdict">${v?(v.bad?`Broken at entry ${v.first}. Entries ${v.first} to ${LOG.length} can't be trusted. Write-once storage would have refused the edit.`:`All ${LOG.length} entries verified.`):S.tampered?`Entry ${S.tampered} was changed. Verify the chain.`:'Not verified since the last change.'}</p></div>
+   <div class="panel">${LOG.slice().reverse().map(e=>`<div class="entry ${broken.has(e.seq)?'bad':''} ${e.seq===freshSeq?'fresh':''}" data-seq="${e.seq}"><span class="sq num">${e.seq}</span><div><div class="e">${esc(e.event)}<span style="color:var(--ink3);font-weight:500"> ${esc(e.pf==='ALL'?'':e.pf)}</span></div><div class="r">${esc(e.reason)}</div><div class="dec">${esc(e.decision)}</div></div><div class="h">${esc(e.time)}<br>${esc(e.hash.slice(0,10))}</div></div>`).join('')}</div>`;
+  freshSeq=0;
+  $('aVer').onclick=()=>verify(true);$('aTam').onclick=tamper;
+  $('aCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(LOG,null,2)).then(()=>toast('Log copied as JSON.'),()=>toast('Copy is blocked in this view.'))};
+  if(v){const blks=[...document.querySelectorAll('#cbar .blk')],lnks=[...document.querySelectorAll('#cbar .lnk')];
+    blks.forEach((b,i)=>{const s=+b.dataset.s,bad=broken.has(s);const apply=()=>{b.classList.add(bad?'bad':'ok');if(lnks[i-1])lnks[i-1].classList.add(bad?'bad':'ok')};
+      if(animate)setTimeout(apply,i*70);else apply()});
+    if(animate&&v.bad)setTimeout(()=>{const el=document.querySelector(`.entry[data-seq="${v.first}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},blks.length*70+200)}
+}
+function render(){
+  renderNav();renderSide();renderToolbar();
+  const compact=!wide();let scr=S.screen;if(!compact&&scr==='clients')scr=S.screen='desk';
+  ['clients','desk','shariah','audit'].forEach(k=>$('pg-'+k).classList.toggle('on',k===scr));
+  if(scr==='clients')renderClientsPage();
+  if(scr==='desk')renderDesk();
+  if(scr==='shariah')renderShariah();
+  if(scr==='audit')renderAudit(false);
+  renderInsp();
+  if($('labm').isOpen)renderLab();
+}
+function reset(){S=fresh();if(!wide())S.screen='clients';LOG=[];SEQ=0;broken=new Set();q=Promise.resolve();S.verdict=null;S.tampered=null;closeSheet();audit('ALL','Session start','Copilot online, fleet loaded',`${S.pf.length} portfolios`,'Logged');render()}
+let lastWide=null;addEventListener('resize',()=>{const w=wide()+':'+xwide();if(w!==lastWide){lastWide=w;if(xwide())closeSheet();render()}});
+
+/* ================= guided demo ================= */
+const cap=t=>{const c=$('caption');if(!t){c.classList.remove('on');return}c.textContent=t;c.classList.add('on')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function autoSign(){
+  for(let g=0;g<4;g++){const p=cur(),st=state(p);if(!st.need||p.blocked)break;
+    if(!xwide()&&!$('sheet').isOpen){await openSheet();await sleep(500)}
+    const root=xwide()?$('inspInline'):$('inspSheet'),sl=root.querySelector('#slide');if(!sl)break;await sl._auto();await sleep(700)}
+}
+const TOUR=[
+ {t:'Six sample client mandates, sorted by who needs you first. The 3D plate tips toward whatever is overweight.',c:'Each client is a balance plate',f:async()=>{reset();S.sel='TAPS';S.screen='desk';render()}},
+ {t:'Bursa rallies 12% over a month. Equities pass the ±5% limit, the plate tips and the column turns crimson.',c:'Drift +6.5 pts: over the limit',f:async()=>{S.sel='TAPS';S.screen='desk';doEvent(0)}},
+ {t:'Model output sits beside a plain-English reason, with the MPT risk change and the main drivers.',c:'Explained, side by side',f:async()=>{S.view='mgr';if(!xwide())await openSheet();renderInsp()}},
+ {t:'The same reasoning becomes a client note in Bahasa Melayu, and a compliance record with its rule basis.',c:'Same reason, four outputs',f:async()=>{S.view='bm';renderInsp();await sleep(2600);S.view='cmp';renderInsp()}},
+ {t:'This trade is about RM30m, so the fund manager signs and the CIO co-signs. An order draft is created and hashed into the audit trail.',c:'Manager + CIO sign',f:async()=>{S.view='mgr';renderInsp();await sleep(400);await autoSign()}},
+ {t:'27 November: the SC Shariah list drops Sinar Logistik. It is above cost, so SAC guidance says sell and purify the extra gain. The Shariah adviser co-signs.',c:'SAC rule: above cost, sell',f:async()=>{closeSheet();await sleep(300);sacUpdate();S.view='mgr';await sleep(300);if(!xwide())await openSheet();renderInsp()}},
+ {t:'The Takaful fund\'s removed stock is below cost, so the copilot holds it to breakeven with no new buys.',c:'Below cost: hold to breakeven',f:async()=>{await autoSign();closeSheet();await sleep(400);S.sel='TKF';render();if(!xwide())await openSheet();await sleep(900);await autoSign();closeSheet();await sleep(300);go('shariah')}},
+ {t:'Someone quietly edits an old record. Verify chain catches it at once.',c:'Tamper caught',f:async()=>{go('audit');await sleep(700);await tamper();await sleep(1100);await verify(true)}}];
+let ti=-1,busy=false;
+async function tourGo(i){if(busy)return;ti=i;if(i<0||i>=TOUR.length){$('tour').classList.remove('on');cap('');ti=-1;return}
+  busy=true;$('tour').classList.add('on');$('tStep').textContent=`Guided demo, step ${i+1} of ${TOUR.length}`;$('tText').textContent=TOUR[i].t;$('tNext').textContent=i===TOUR.length-1?'Finish':'Next';
+  if(new URLSearchParams(location.search).has('captions')||window.AB_CAPTIONS)cap(TOUR[i].c);
+  try{await TOUR[i].f()}catch(e){console.error(e)}busy=false}
+$('tNext').onclick=()=>tourGo(ti+1);$('tExit').onclick=()=>tourGo(-1);
+addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='ArrowRight')tourGo(ti+1);if(e.key==='Escape')tourGo(-1)});
+$('sheet').addEventListener('ionModalDidDismiss',()=>{$('sheet').isOpen=false;S.blockOpen=false});
+$('labm').addEventListener('ionModalDidDismiss',()=>{$('labm').isOpen=false});
+window.AB={tourGo,TOUR,state:()=>S,go,openSheet,closeSheet,autoSign,cap,doEvent,openClient,sacUpdate,tamper,verify,reset,setView:v=>{S.view=v;renderInsp()}};
+
+/* ================= 3D hook ================= */
+let scene3d=null;
+window.__abScene=s=>{scene3d=s;const p=cur();scene3d.set(p,state(p))};
+window.__abNm=(p,k)=>nm(p,k);window.__abPct=pct;window.__abPts=pts;
+setTimeout(()=>{if(!scene3d&&!$('stage').querySelector('.noweb'))$('stage').insertAdjacentHTML('beforeend','<div class="noweb">The 3D view could not load in this browser. Everything else works.</div>')},9000);
+
+S=fresh();if(!wide())S.screen='clients';lastWide=wide()+':'+xwide();
+audit('ALL','Session start','Copilot online, fleet loaded',`${S.pf.length} portfolios`,'Logged');
+customElements.whenDefined('ion-app').then(()=>render());render();
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const stage=document.getElementById('stage');
+try{
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+  let dpr=Math.min(2,devicePixelRatio||1);R.setPixelRatio(dpr);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.outputColorSpace=THREE.SRGBColorSpace;
+  stage.prepend(R.domElement);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,100);
+  const pm=new THREE.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(4,10,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});sun.shadow.radius=6;sun.shadow.bias=-.0004;sc.add(sun);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xc9d6cf,.35));
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+  // contact shadow
+  const cs=document.createElement('canvas');cs.width=cs.height=256;const cx=cs.getContext('2d');const gr=cx.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(15,36,29,.28)');gr.addColorStop(1,'rgba(15,36,29,0)');cx.fillStyle=gr;cx.fillRect(0,0,256,256);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(5,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cs),transparent:true,depthWrite:false}));contact.rotation.x=-Math.PI/2;contact.position.y=.01;sc.add(contact);
+  const ink=new THREE.MeshPhysicalMaterial({color:0x14231e,metalness:.6,roughness:.32,clearcoat:.6});
+  const brass=new THREE.MeshStandardMaterial({color:0xc9a24b,metalness:1,roughness:.28});
+  const cone=new THREE.Mesh(new THREE.CylinderGeometry(.18,.95,1.45,64),ink);cone.position.y=.72;cone.castShadow=true;sc.add(cone);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.24,32,16),brass);cap.position.y=1.47;sc.add(cap);
+  // khatam (8-point star) engraving on the plate
+  const tc=document.createElement('canvas');tc.width=tc.height=1024;const t=tc.getContext('2d');
+  const g2=t.createRadialGradient(512,430,60,512,512,560);g2.addColorStop(0,'#ffffff');g2.addColorStop(1,'#e9efec');t.fillStyle=g2;t.fillRect(0,0,1024,1024);
+  t.strokeStyle='rgba(14,122,92,.10)';t.lineWidth=2.2;const star=(x,y,r)=>{for(const a0 of[0,Math.PI/4]){t.beginPath();for(let i=0;i<4;i++){const a=a0+i*Math.PI/2;t[i?'lineTo':'moveTo'](x+r*Math.cos(a+Math.PI/4)*1.414/1.414,y+r*Math.sin(a+Math.PI/4))}t.closePath();t.stroke()}};
+  for(let y=-64;y<1100;y+=128)for(let x=-64;x<1100;x+=128){star(x,y,46);star(x+64,y+64,20)}
+  t.strokeStyle='rgba(201,162,75,.55)';t.lineWidth=6;t.beginPath();t.arc(512,512,500,0,Math.PI*2);t.stroke();
+  const plateTex=new THREE.CanvasTexture(tc);plateTex.colorSpace=THREE.SRGBColorSpace;plateTex.anisotropy=8;
+  const plate=new THREE.Group();plate.position.y=1.62;sc.add(plate);
+  const top=new THREE.MeshPhysicalMaterial({map:plateTex,roughness:.38,metalness:.05,clearcoat:.5,clearcoatRoughness:.3});
+  const side=new THREE.MeshStandardMaterial({color:0xdfe7e3,roughness:.4,metalness:.3});
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(3.25,3.25,.16,96),[side,top,side]);disc.castShadow=disc.receiveShadow=true;plate.add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(3.25,.045,12,128),brass);rim.rotation.x=Math.PI/2;rim.position.y=.08;plate.add(rim);
+  const KEYS=['eq','bd','re','ca'],AC={eq:0x0e7a5c,bd:0x2d5866,re:0x8eb8a4,ca:0xc3cec8},CR=new THREE.Color(0xc8324f),H=7,cols={},tags={};
+  const cylG=new THREE.CylinderGeometry(.5,.5,1,64),slG=new THREE.CylinderGeometry(.7,.7,1,64,1,true),rgG=new THREE.TorusGeometry(.74,.05,16,64);
+  KEYS.forEach((k,i)=>{const a=Math.PI/4+i*Math.PI/2,x=Math.cos(a)*1.95,z=Math.sin(a)*1.95,base=new THREE.Color(AC[k]);
+    const m=new THREE.MeshPhysicalMaterial({color:base.clone(),roughness:.22,metalness:0,clearcoat:1,clearcoatRoughness:.12});
+    const c=new THREE.Mesh(cylG,m);c.castShadow=true;c.position.set(x,.08,z);plate.add(c);
+    const sl=new THREE.Mesh(slG,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.08,metalness:0,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,clearcoat:1}));sl.position.set(x,0,z);plate.add(sl);
+    const ring=new THREE.Mesh(rgG,brass);ring.rotation.x=Math.PI/2;ring.position.set(x,0,z);plate.add(ring);
+    cols[k]={c,m,sl,ring,x,z,base,h:.3,th:.3,lo:.1,tlo:.1,hi:.5,thi:.5,rg:.3,trg:.3,col:base.clone(),tcol:base.clone(),dir:new THREE.Vector2(x,z).normalize()};
+    const l=document.createElement('div');l.className='tag';stage.appendChild(l);tags[k]=l});
+  const shC=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,1,64),new THREE.MeshPhysicalMaterial({color:0xb08a2e,metalness:.85,roughness:.3,clearcoat:.6}));shC.castShadow=true;shC.visible=false;plate.add(shC);
+  const shTag=document.createElement('div');shTag.className='tag s';shTag.style.display='none';stage.appendChild(shTag);
+  let shH=0,shT=0,tilt=new THREE.Vector2(),tt=new THREE.Vector2(),yaw=.55,pitch=.42,vyaw=0,drag=null,idle=0,dirty=true,intro=1;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,t:performance.now()};vyaw=0;stage.style.cursor='grabbing'});
+  stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now(),dt=Math.max(1,now-drag.t);
+    yaw-=dx*.008;if(e.pointerType!=='touch')pitch=Math.max(.12,Math.min(1.05,pitch+dy*.005));vyaw=-dx*.008/dt*1000;drag={x:e.clientX,y:e.clientY,t:now};idle=0;dirty=true});
+  const up=()=>{drag=null;stage.style.cursor=''};['pointerup','pointercancel','pointerleave'].forEach(ev=>stage.addEventListener(ev,up));
+  let W=1,Hh=1;const size=()=>{W=stage.clientWidth;Hh=stage.clientHeight;if(!W||!Hh)return;R.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix();dirty=true};
+  new ResizeObserver(size).observe(stage);size();
+  let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(stage);
+  const v=new THREE.Vector3();let last=performance.now(),acc=0,frames=0,slow=0;const fpsEl=document.getElementById('fps');
+  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+    if(!visible||document.hidden||!W)return;
+    acc+=dt;frames++;if(acc>=.5){const f=Math.round(frames/acc);acc=0;frames=0;fpsEl.textContent=f+' fps';if(f<40&&dpr>1){if(++slow>2){dpr=Math.max(1,dpr-.5);R.setPixelRatio(dpr);size();slow=0}}else slow=0}
+    const k=reduce?1:1-Math.exp(-dt*6.5);
+    if(intro>0&&!reduce){intro=Math.max(0,intro-dt*.8);dirty=true}
+    if(!drag){if(Math.abs(vyaw)>.01){yaw+=vyaw*dt;vyaw*=Math.exp(-dt*4);dirty=true}else if(!reduce&&(idle+=dt)>2.5){yaw+=dt*.1;dirty=true}}
+    let moving=false;tilt.lerp(tt,k);if(tilt.distanceTo(tt)>1e-4)moving=true;plate.rotation.z=-tilt.x;plate.rotation.x=tilt.y;
+    for(const kk of KEYS){const o=cols[kk];o.h+=(o.th-o.h)*k;o.lo+=(o.tlo-o.lo)*k;o.hi+=(o.thi-o.hi)*k;o.rg+=(o.trg-o.rg)*k;o.col.lerp(o.tcol,k);
+      if(Math.abs(o.th-o.h)>1e-4||Math.abs(o.thi-o.hi)>1e-4)moving=true;
+      o.c.scale.y=Math.max(.02,o.h);o.c.position.y=.08+o.h/2;o.m.color.copy(o.col);o.sl.scale.y=Math.max(.02,o.hi-o.lo);o.sl.position.y=.08+(o.lo+o.hi)/2;o.ring.position.y=.08+o.rg}
+    shH+=(shT-shH)*k;if(Math.abs(shT-shH)>1e-4)moving=true;const e=cols.eq;shC.visible=shH>.01;shC.scale.y=Math.max(.01,shH);shC.position.set(e.x,.08+e.h-shH/2+.003,e.z);
+    if(!(dirty||moving))return;
+    const ease=1-Math.pow(intro,3),dist=(W<520?16.5:13.5)+intro*4,py=pitch+intro*.25;
+    cam.position.set(Math.sin(yaw+intro*.8)*Math.cos(py)*dist,2.6+Math.sin(py)*dist,Math.cos(yaw+intro*.8)*Math.cos(py)*dist);cam.lookAt(0,3.1,0);
+    plate.updateMatrixWorld();
+    for(const kk of KEYS){const o=cols[kk];v.set(o.x,.08+Math.max(o.h,o.rg)+.35,o.z).applyMatrix4(plate.matrixWorld).project(cam);tags[kk].style.transform=`translate(${((v.x+1)/2*W).toFixed(1)}px,${((1-v.y)/2*Hh).toFixed(1)}px) translate(-50%,-100%)`;tags[kk].style.opacity=ease}
+    if(shC.visible){v.set(e.x+.95,.08+e.h-shH/2,e.z).applyMatrix4(plate.matrixWorld).project(cam);shTag.style.display='';shTag.style.transform=`translate(${((v.x+1)/2*W).toFixed(1)}px,${((1-v.y)/2*Hh).toFixed(1)}px) translate(0,-50%)`}else shTag.style.display='none';
+    R.render(sc,cam);dirty=false}
+  requestAnimationFrame(frame);
+  const nm=window.__abNm,pct=window.__abPct,pts=window.__abPts;
+  window.__abScene({set(p,st){let tx=0,tz=0;
+    for(const kk of KEYS){const o=cols[kk],d=st.w[kk]-p.t[kk],br=Math.abs(d)>p.thr;o.th=st.w[kk]*H;o.tlo=Math.max(.02,(p.t[kk]-p.thr)*H);o.thi=(p.t[kk]+p.thr)*H;o.trg=p.t[kk]*H;
+      o.tcol.copy(br?CR:o.base);tx+=o.dir.x*d;tz+=o.dir.y*d;
+      tags[kk].className='tag'+(br?' x':'');tags[kk].textContent=`${nm(p,kk)} ${pct(st.w[kk],0)}`}
+    const showSh=p.hold&&p.flag&&p.flag.status!=='disposed';shT=showSh?st.w.eq*p.hold.share*H:0;shTag.textContent=showSh?`Not compliant: ${p.hold.n}`:'';
+    const mag=Math.min(.3,Math.hypot(tx,tz)*2.2),ang=Math.atan2(tz,tx);tt.set(Math.cos(ang)*mag,Math.sin(ang)*mag);dirty=true}});
+}catch(err){console.error(err);stage.insertAdjacentHTML('beforeend','<div class="noweb">The 3D view could not start in this browser. Everything else works.</div>')}
+</script>
+</body>
+</html>
